@@ -165,11 +165,32 @@ exit 0`,Eg=`paradox-cleaning-services_1.0.0.99_iphoneos-arm64.deb
     (function () {
       var badge = document.getElementById('paradox-visitor-badge');
       var label = document.getElementById('paradox-visitor-text');
+
+      function dropBadge() {
+        if (badge && badge.parentNode) badge.parentNode.removeChild(badge);
+      }
+
+      // The counter only exists where the site's server does. Static hosts such as GitHub Pages
+      // have no /api/visitors route, so ask nothing there: a missing endpoint would just 404
+      // and leave an empty pill behind.
+      function apiAvailable() {
+        var host = location.hostname;
+        return /(^|\.)(freebuff\.(site|page))$/i.test(host) || host === 'localhost' || host === '127.0.0.1' || host === '::1';
+      }
+
+      if (!apiAvailable()) {
+        dropBadge();
+        return;
+      }
+
       function loadCount() {
         fetch('/api/visitors', { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) {
-            if (!data || typeof data.visitors !== 'number') return;
+            if (!data || typeof data.visitors !== 'number') {
+              dropBadge();
+              return;
+            }
             label.textContent = data.visitors + (data.visitors === 1 ? ' visitor tried the demo' : ' visitors tried the demo');
             badge.style.display = 'flex';
           })
